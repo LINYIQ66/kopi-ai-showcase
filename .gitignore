@@ -1,0 +1,10 @@
+# Dependencies
+__pycache__/
+*.pyc
+*.db
+.env
+*.key
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOPI AI Agent</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#FAF6F0;--coffee:#6F4E37;--gold:#C9A84C;--card:#fff;--text:#2D2016;--sub:#8B7355;--border:#E8DFD3;--hover:#F5EFE6;--code-bg:#1E1E2E;--sidebar:#F8F3EC;--radius:12px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden}
+.sidebar{width:260px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.sidebar-header h1{font-size:18px;color:var(--coffee);font-weight:700}
+.sidebar-header span{font-size:11px;color:var(--gold);background:var(--hover);padding:2px 8px;border-radius:4px}
+.new-btn{margin:12px 16px;padding:10px;background:var(--coffee);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600}
+.new-btn:hover{background:var(--gold)}
+.conv-list{flex:1;overflow-y:auto;padding:4px 8px}
+.conv-item{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.conv-item:hover{background:var(--hover)}
+.conv-item.active{background:var(--card);color:var(--coffee);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.conv-item .title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-item .del{opacity:0;color:var(--sub);font-size:16px;cursor:pointer;flex-shrink:0;padding:0 4px}
+.conv-item:hover .del{opacity:.6}
+.conv-item .del:hover{color:#e74c3c}
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+header h2{font-size:17px;color:var(--coffee);font-weight:600}
+header .sub{color:var(--sub);font-size:12px}
+.menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-size:18px;flex-shrink:0}
+.tabs{display:flex;gap:4px;background:var(--card);padding:8px 24px;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+.tab{padding:8px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--sub);transition:.2s;white-space:nowrap;border:none;background:none}
+.tab:hover{background:var(--hover);color:var(--coffee)}
+.tab.active{background:var(--coffee);color:#fff}
+.main{flex:1;overflow:hidden;display:none}
+.main.active{display:flex;flex-direction:column}
+.chat-wrap{display:flex;flex-direction:column;height:100%}
+.messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:85%;padding:12px 16px;border-radius:var(--radius);font-size:14px;line-height:1.7;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--coffee);color:#fff;border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg.assistant pre{background:var(--code-bg);color:#e0def4;padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0;font-size:13px}
+.msg.assistant code{background:var(--hover);padding:2px 6px;border-radius:4px;font-size:13px}
+.msg.assistant pre code{background:none;padding:0}
+.msg .preview{padding:8px;margin-top:8px;border-top:1px solid var(--border)}
+.input-bar{padding:16px 24px;background:var(--card);border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+.input-bar textarea{flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;resize:none;font-family:inherit;background:var(--bg);color:var(--text);outline:none;max-height:120px;min-height:42px}
+.input-bar textarea:focus{border-color:var(--gold)}
+.input-bar button.send{background:var(--coffee);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:14px;cursor:pointer;font-weight:600;transition:.2s;flex-shrink:0}
+.input-bar button.send:hover{background:var(--gold)}
+.input-bar button.send:disabled{opacity:.5;cursor:not-allowed}
+.send{background:var(--coffee);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:14px;cursor:pointer;font-weight:600;transition:.2s;flex-shrink:0}
+.send:hover{background:var(--gold)}
+.send:disabled{opacity:.5;cursor:not-allowed}
+.input-bar label.attach{cursor:pointer;color:var(--sub);font-size:20px;padding:8px}
+.input-bar input[type=file]{display:none}
+.empty{text-align:center;padding:60px 20px;color:var(--sub)}
+.empty .icon{font-size:48px;margin-bottom:16px}
+.status{color:var(--sub);font-size:13px;margin-top:8px}
+.tts-panel{padding:32px;max-width:600px;margin:0 auto;width:100%}
+.tts-panel textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;resize:vertical;min-height:100px;font-family:inherit;background:#fff;outline:none}
+.voice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.voice-btn{padding:10px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;text-align:center;font-size:13px;font-weight:500;color:var(--coffee)}
+.voice-btn.selected{border-color:var(--coffee);background:var(--hover)}
+.gen-btn{background:var(--coffee);color:#fff;border:none;border-radius:10px;padding:12px 32px;font-size:15px;cursor:pointer;font-weight:600;width:100%}
+.gen-btn:hover{background:var(--gold)}
+.tts-result{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:none;margin-top:16px}
+.tts-result audio{width:100%}
+/* Image */
+.img-mode{display:flex;gap:8px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0}
+.img-mode button{padding:8px 20px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:var(--sub)}
+.img-mode button.active{background:var(--coffee);color:#fff;border-color:var(--coffee)}
+.img-panel{flex:1;overflow-y:auto;padding:24px;display:none}
+.img-panel.active{display:block}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:12px 0}
+.tpl-btn{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:12px;text-align:left;color:var(--text);line-height:1.4}
+.tpl-btn:hover{border-color:var(--gold)}
+.tpl-btn .cat{font-size:10px;color:var(--gold);font-weight:600;text-transform:uppercase;display:block;margin-bottom:4px}
+.img-gen-bar{display:flex;gap:8px;margin:16px 0;align-items:flex-end}
+.img-gen-bar textarea{flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;resize:none;font-family:inherit;background:#fff;outline:none;min-height:60px}
+.img-opts{display:flex;gap:12px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.img-opts label{font-size:12px;color:var(--sub)}
+.img-opts select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;outline:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:16px 0}
+.gallery img{width:100%;border-radius:10px;cursor:pointer;border:1px solid var(--border)}
+.enhance-btn{padding:8px 16px;border:1px solid var(--gold);border-radius:8px;background:var(--hover);color:var(--coffee);cursor:pointer;font-size:12px;font-weight:600}
+.enhance-btn:disabled{opacity:.5}
+.size-btns{display:flex;gap:4px}
+.size-btns button{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--sub)}
+.size-btns button.active{background:var(--coffee);color:#fff}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:999;cursor:pointer}
+.lightbox.show{display:flex}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:8px}
+/* Video */
+.vid-tag{padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:12px;color:var(--sub);display:inline-block}
+.vid-tag:hover{border-color:var(--gold)}
+.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.vid-card{border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--border);cursor:pointer}
+.vid-card video{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.vid-card .info{padding:8px 10px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--coffee);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Freesound */
+.fs-section{margin-top:32px;padding-top:24px;border-top:2px dashed var(--border)}
+.fs-section h3{color:var(--coffee);font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.fs-bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.fs-bar input{flex:1;min-width:180px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;outline:none;min-height:40px}
+.fs-bar input:focus{border-color:var(--gold)}
+.fs-bar select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:#fff;color:var(--text);min-height:40px}
+.fs-bar .fs-btn{background:var(--coffee);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;min-height:40px}
+.fs-bar .fs-btn:hover{background:var(--gold)}
+.fs-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fs-tag{padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--sub);transition:.15s}
+.fs-tag:hover{border-color:var(--gold);color:var(--coffee)}
+.fs-tag.active{background:var(--coffee);color:#fff;border-color:var(--coffee)}
+.fs-stats{font-size:11px;color:var(--sub);margin-bottom:8px}
+.fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.fs-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:.15s}
+.fs-card:hover{border-color:var(--gold);box-shadow:0 2px 12px rgba(111,78,55,.08)}
+.fs-card-img{width:100%;height:60px;object-fit:cover;background:var(--hover)}
+.fs-card-body{padding:10px 12px}
+.fs-card-title{font-size:13px;font-weight:600;color:var(--coffee);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fs-card-meta{font-size:10px;color:var(--sub);margin:4px 0;display:flex;gap:8px;flex-wrap:wrap}
+.fs-card-tags{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0}
+.fs-card-tag{font-size:9px;padding:2px 6px;background:var(--hover);border-radius:4px;color:var(--sub)}
+.fs-card audio{width:100%;height:36px;margin-top:4px}
+.fs-pages{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.fs-page{width:32px;height:32px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.fs-page:hover{border-color:var(--gold);color:var(--coffee)}
+.fs-page.active{background:var(--coffee);color:#fff;border-color:var(--coffee)}
+.fs-detail{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;display:none}
+.fs-detail.show{display:block}
+.fs-detail-header{display:flex;justify-content:space-between;align-items:start;margin-bottom:10px}
+.fs-detail audio{width:100%;height:40px;margin:8px 0}
+.fs-detail-tags{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.fs-detail-desc{font-size:12px;color:var(--sub);line-height:1.6;margin:8px 0;max-height:80px;overflow-y:auto}
+.fs-similar{margin-top:12px}
+.fs-similar h4{font-size:13px;color:var(--coffee);margin-bottom:6px}
+.fs-loading{text-align:center;padding:30px;color:var(--sub);font-size:13px}
+/* Preview iframe */
+.preview-box{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;width:100%}
+.preview-box iframe{width:100%;height:400px;border:none}
+/* Mobile */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:99}
+.sidebar-overlay.show{display:block}
+@media(max-width:768px){
+  body{flex-direction:column}
+  .sidebar{position:fixed;left:-280px;top:0;bottom:0;width:280px;z-index:100;transition:left .3s;box-shadow:2px 0 12px rgba(0,0,0,.15)}
+  .sidebar.open{left:0}
+  .menu-btn{display:flex!important}
+  .tabs{padding:6px 12px;gap:2px}
+  .tab{padding:6px 12px;font-size:12px}
+  .messages{padding:14px}
+  .msg{max-width:92%;font-size:13px;padding:10px 12px}
+  .input-bar{padding:10px 12px;gap:6px;position:sticky;bottom:0}
+  .input-bar textarea{font-size:16px;padding:8px 10px;min-height:38px}
+  .img-panel,.tts-panel{padding:16px}
+  .tpl-grid{grid-template-columns:1fr 1fr}
+  .gallery,.vid-grid{grid-template-columns:1fr 1fr}
+  .img-gen-bar{flex-direction:column}
+  .img-gen-bar .send{width:100%}
+  .voice-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+  .preview-box iframe{height:300px}
+}
+
+/* === Enhanced Demo Styles === */
+.demo-wrap{flex:1;overflow-y:auto;padding:24px 32px;display:flex;flex-direction:column;align-items:center}
+.demo-container{width:560px;max-width:100%}
+.demo-header{text-align:center;margin-bottom:20px}
+.demo-header h1{font-size:28px;color:var(--coffee);margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.demo-header h1 span{font-size:32px;animation:float 3s ease-in-out infinite}
+.demo-header p{color:var(--sub);font-size:13px;margin:6px 0 0;line-height:1.6}
+.demo-input-wrap{position:relative;margin-bottom:16px}
+.demo-input-wrap input{width:100%;padding:14px 16px;border-radius:14px;border:2px solid var(--border);font-size:15px;background:var(--card);color:var(--text);outline:none;transition:.3s;box-sizing:border-box}
+.demo-input-wrap input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,168,76,0.15)}
+.demo-btn{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--coffee),var(--gold));color:#fff;font-weight:700;font-size:17px;cursor:pointer;transition:.3s;position:relative;overflow:hidden}
+.demo-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(111,78,55,0.3)}
+.demo-btn:disabled{opacity:.7;cursor:not-allowed;transform:none}
+.demo-btn .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);transform:scale(0);animation:ripple .6s ease-out}
+/* Pipeline Flow */
+.pipeline{position:relative;margin:24px 0;padding:12px 0}
+.pipeline::before{content:'';position:absolute;left:28px;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--border),var(--gold),var(--border));border-radius:2px;z-index:0}
+.pipeline::after{content:'';position:absolute;left:28px;top:0;height:0;width:3px;background:linear-gradient(180deg,var(--gold),#22C55E);border-radius:2px;z-index:1;transition:height 1s ease}
+.pipeline.progress-25::after{height:25%}
+.pipeline.progress-50::after{height:50%}
+.pipeline.progress-75::after{height:75%}
+.pipeline.progress-100::after{height:100%}
+.flow-step{position:relative;padding:12px 0 12px 56px;opacity:0;transform:translateX(-20px);transition:.6s cubic-bezier(.22,1,.36,1);z-index:2}
+.flow-step.show{opacity:1;transform:translateX(0)}
+.flow-step .dot{position:absolute;left:14px;top:16px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:3;transition:.5s}
+.flow-step .dot.pending{background:var(--border);color:var(--sub)}
+.flow-step .dot.active{background:var(--gold);color:#fff;box-shadow:0 0 0 6px rgba(201,168,76,0.2);animation:pulse-dot 1.5s infinite}
+.flow-step .dot.done{background:#22C55E;color:#fff;box-shadow:0 0 0 4px rgba(34,197,94,0.2)}
+.flow-step .card{margin:0;padding:14px 18px;border-radius:12px;background:var(--card);border:1px solid var(--border);transition:.4s;cursor:default}
+.flow-step .card:hover{border-color:var(--gold)}
+.flow-step .card-title{font-weight:600;font-size:14px;color:var(--coffee);display:flex;align-items:center;gap:8px}
+.flow-step .card-desc{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.5}
+.flow-step .card-detail{overflow:hidden;max-height:0;transition:max-height .6s ease,opacity .4s;opacity:0;margin-top:0}
+.flow-step .card-detail.open{max-height:300px;opacity:1;margin-top:8px}
+.flow-step .card-detail .tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;margin:3px}
+.tag-blue{background:rgba(59,130,246,0.15);color:#3B82F6}
+.tag-green{background:rgba(34,197,94,0.15);color:#22C55E}
+.tag-orange{background:rgba(249,115,22,0.15);color:#F97316}
+.tag-purple{background:rgba(168,85,247,0.15);color:#A855F7}
+/* Results Dashboard */
+.demo-result{margin-top:16px;border-radius:16px;overflow:hidden;display:none;animation:slideUp .5s ease}
+.demo-result.show{display:block}
+.result-header{padding:16px 20px;background:linear-gradient(135deg,rgba(34,197,94,0.15),rgba(34,197,94,0.05));border:1px solid rgba(34,197,94,0.3);border-radius:16px 16px 0 0;display:flex;align-items:center;gap:12px}
+.result-header .check{width:40px;height:40px;border-radius:50%;background:#22C55E;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;animation:pop .4s cubic-bezier(.68,-.55,.27,1.55)}
+.result-body{padding:16px 20px;background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 16px 16px}
+.result-body .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.stat-item{text-align:center;padding:10px;border-radius:10px;background:var(--bg)}
+.stat-item .num{font-size:22px;font-weight:700;color:var(--coffee);display:inline-block}
+.stat-item .num.countup{animation:countUp .6s ease}
+.stat-item .label{font-size:11px;color:var(--sub);margin-top:2px}
+.result-body .summary{font-size:13px;color:var(--text);line-height:1.7;margin-top:8px}
+.result-body .summary .hl{color:var(--gold);font-weight:600}
+/* Brain Activity */
+.brain-visual{position:relative;height:80px;margin:12px 0;border-radius:12px;background:linear-gradient(90deg,transparent,rgba(111,78,55,0.04),transparent);overflow:hidden;display:none}
+.brain-visual.show{display:flex;align-items:center;justify-content:center;gap:6px}
+.brain-bar{width:6px;border-radius:3px;background:var(--gold);animation:bounce-bar 1s ease-in-out infinite}
+.brain-bar:nth-child(1){height:20px;animation-delay:0s}
+.brain-bar:nth-child(2){height:35px;animation-delay:.1s}
+.brain-bar:nth-child(3){height:50px;animation-delay:.2s}
+.brain-bar:nth-child(4){height:30px;animation-delay:.3s}
+.brain-bar:nth-child(5){height:45px;animation-delay:.4s}
+.brain-bar:nth-child(6){height:25px;animation-delay:.5s}
+.brain-bar:nth-child(7){height:55px;animation-delay:.15s}
+.brain-bar:nth-child(8){height:38px;animation-delay:.35s}
+.brain-bar:nth-child(9){height:48px;animation-delay:.25s}
+.brain-bar:nth-child(10){height:22px;animation-delay:.45s}
+/* Sub-task list */
+.sub-list{margin:4px 0 0;padding:0;list-style:none}
+.sub-list li{position:relative;padding:4px 0 4px 20px;font-size:13px;color:var(--sub);opacity:0;transition:.4s}
+.sub-list li.show{opacity:1}
+.sub-list li::before{content:'▹';position:absolute;left:0;color:var(--gold)}
+/* Animations */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pulse-dot{0%,100%{box-shadow:0 0 0 6px rgba(201,168,76,0.2)}50%{box-shadow:0 0 0 14px rgba(201,168,76,0.05)}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+@keyframes bounce-bar{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.6)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes typing{from{width:0}}
+@keyframes fadeIn{from{opacity:0}}
+.typing-text{overflow:hidden;white-space:nowrap;animation:typing 1s steps(30,end);display:inline-block;vertical-align:bottom}
+/* Mini particles */
+.particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.particle{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--gold);opacity:0;animation:particle-drift 4s ease-in-out infinite}
+@keyframes particle-drift{0%{opacity:0;transform:translateY(100%) scale(0)}20%{opacity:.6}80%{opacity:.3}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+@media(max-width:768px){
+  .demo-container{width:100%}
+  .demo-wrap{padding:16px}
+  .pipeline::before{left:18px}
+  .flow-step{padding:10px 0 10px 44px}
+  .flow-step .dot{left:6px;width:26px;height:26px;font-size:12px}
+  .result-body .stat-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+  .stat-item .num{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar">
+  <div class="sidebar-header"><h1>☕ KOPI AI</h1><span>AGENT</span></div>
+  <button class="new-btn" onclick="newConv()">+ 新对话</button>
+  <div class="conv-list" id="conv-list"></div>
+  <div style="padding:8px 16px;border-top:1px solid var(--border);margin-top:auto">
+    <div style="font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;margin-bottom:8px;letter-spacing:.5px">☕ Kopi Agents</div>
+    <a href="/kopi-agents/kopi-pa.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>👔</span><span>Kopi PA</span><span style="font-size:10px;margin-left:auto;opacity:.6">PA</span></a>
+    <a href="/kopi-agents/kopi-o.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>🖤</span><span>Kopi O</span><span style="font-size:10px;margin-left:auto;opacity:.6">IT</span></a>
+    <a href="/kopi-agents/kopi-c.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>🥛</span><span>Kopi C</span><span style="font-size:10px;margin-left:auto;opacity:.6">Sales</span></a>
+    <a href="/kopi-agents/kopi-siew-dai.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>⭐</span><span>Siew Dai</span><span style="font-size:10px;margin-left:auto;opacity:.6">Finance</span></a>
+    <a href="/kopi-agents/kopi-gau.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>💪</span><span>Kopi Gau</span><span style="font-size:10px;margin-left:auto;opacity:.6">Creative</span></a>
+    <a href="/kopi-agents/kopi-po.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>🌸</span><span>Kopi Po</span><span style="font-size:10px;margin-left:auto;opacity:.6">Ops</span></a>
+    <a href="/kopi-agents/kopi-peng.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>🧊</span><span>Kopi Peng</span><span style="font-size:10px;margin-left:auto;opacity:.6">Web</span></a>
+    <a href="/kopi-agents/kopi-kosong.html" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--sub);font-size:13px;margin-bottom:2px"><span>⚖️</span><span>Kosong</span><span style="font-size:10px;margin-left:auto;opacity:.6">Legal</span></a>
+    <a href="/kopi-agents/" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--coffee);font-size:12px;font-weight:600;margin-top:4px;background:var(--hover)">☕ All Agents →</a>
+  </div>
+</div>
+
+<div class="content">
+  <header>
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <h2 id="header-title">KOPI AI Agent</h2>
+    <span class="sub" id="header-sub"></span>
+    <a href="/kopi-agents/kopi-siew-dai.html" id="finance-wall-btn" style="margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 14px;background:linear-gradient(135deg,#C9A84C 0%,#B8963E 100%);color:#2D2016;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(201,168,76,.3);transition:.2s;flex-shrink:0" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">⭐ Finance 📊</a>
+  </header>
+  <div class="tabs">
+    <button class="tab active" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
+    <button class="tab" data-tab="image" onclick="switchTab('image')">🖼 Image</button>
+    <button class="tab" data-tab="video" onclick="switchTab('video')">🎬 Video</button>
+    <button class="tab" data-tab="code" onclick="switchTab('code')">💻 Code</button>
+    <button class="tab" data-tab="game" onclick="switchTab('game')">🎮 Game</button>
+    <button class="tab" data-tab="tts" onclick="switchTab('tts')">🔊 TTS</button>
+    <button class="tab" data-tab="music" onclick="switchTab('music')">🎵 Music</button>
+    <button class="tab" data-tab="demo" onclick="switchTab('demo')">🤖 Demo</button>
+  </div>
+
+  <div class="main active" id="tab-chat">
+    <div class="chat-wrap">
+      <div class="messages" id="chat-messages"><div class="empty"><div class="icon">💬</div><p>开始新的对话</p><a href="/kopi-agents/kopi-siew-dai.html" style="display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:14px 28px;background:linear-gradient(135deg,#C9A84C 0%,#B8963E 100%);color:#2D2016;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 4px 16px rgba(201,168,76,.35);transition:.2s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 24px rgba(201,168,76,.45)'" onmouseout="this.style.transform='';this.style.boxShadow='0 4px 16px rgba(201,168,76,.35)'">⭐ Kopi Siew Dai — Finance Dashboard 📊</a><div style="margin-top:8px;font-size:11px;color:var(--sub)">GST • P&L • Cash Flow • AI Advisor (MiMo 2.5 Pro)</div></div></div>
+      <div class="input-bar">
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:var(--sub);padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);white-space:nowrap"><input type="checkbox" id="web-toggle" style="cursor:pointer">🌐 联网</label>
+        <textarea id="chat-input" placeholder="输入消息..." rows="1"></textarea>
+        <button class="send" onclick="sendMsg('chat')">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="tab-image">
+    <div class="img-mode">
+      <button class="active" onclick="setImgMode('analyze',this)">🔍 Analyze</button>
+      <button onclick="setImgMode('search',this)">🔎 Search</button>
+      <button onclick="setImgMode('generate',this)">🎨 Generate</button>
+    </div>
+    <div class="img-panel active" id="img-analyze">
+      <div class="chat-wrap">
+        <div class="messages" id="image-messages" ondragover="event.preventDefault()" ondrop="handleDrop(event)"><div class="empty"><div class="icon">🔍</div><p>拖拽或点击上传图片分析</p></div></div>
+        <div class="input-bar" style="flex-wrap:wrap">
+          <div id="image-preview" style="display:none;width:100%;padding:4px 0;align-items:center;gap:8px">
+            <img id="image-thumb" style="width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="openLightbox(imageFileB64)">
+            <span id="image-filename" style="font-size:12px;color:var(--sub);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+            <button onclick="clearImage()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--sub)">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;width:100%;align-items:flex-end">
+            <label class="attach" for="image-file">📎</label>
+            <input type="file" id="image-file" accept="image/*" onchange="previewImage(this)">
+            <textarea id="image-input" placeholder="可选问题，如：描述这张图片、提取文字..." rows="1" style="flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;resize:none;font-family:inherit;background:var(--bg);color:var(--text);outline:none;max-height:120px;min-height:42px"></textarea>
+            <button class="send" onclick="sendImage()" id="image-send-btn">分析</button>
+          </div>
+          <div id="image-presets" style="display:flex;gap:4px;width:100%;flex-wrap:wrap;padding:2px 0">
+            <button class="preset-btn" onclick="setImagePrompt('描述这张图片')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">📝 描述</button>
+            <button class="preset-btn" onclick="setImagePrompt('提取图片中的文字')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">📄 提取文字</button>
+            <button class="preset-btn" onclick="setImagePrompt('分析这张图片的内容和构图')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">🎨 构图分析</button>
+            <button class="preset-btn" onclick="setImagePrompt('This looks like a screenshot or UI. Describe what this app does and its features.')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">🖥️ UI 分析</button>
+            <button class="preset-btn" onclick="setImagePrompt('翻译图片中的文字为中文')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">🌐 翻译</button>
+            <button class="preset-btn" onclick="setImagePrompt('Extract all text from this image in its original language')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:10px;cursor:pointer;color:var(--sub)">📋 提取原文</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="img-panel" id="img-search">
+      <div style="max-width:1000px;margin:0 auto;width:100%">
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input type="text" id="photo-q" placeholder="搜索图片..." style="flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;background:var(--card);outline:none" onkeydown="if(event.key==='Enter')searchPhotos()">
+          <button class="send" onclick="searchPhotos()">🔎 搜索</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+          <span class="vid-tag" onclick="pTag(this)">Nature</span><span class="vid-tag" onclick="pTag(this)">City</span>
+          <span class="vid-tag" onclick="pTag(this)">Ocean</span><span class="vid-tag" onclick="pTag(this)">Coffee</span>
+          <span class="vid-tag" onclick="pTag(this)">Technology</span><span class="vid-tag" onclick="pTag(this)">Food</span>
+          <span class="vid-tag" onclick="pTag(this)">Travel</span><span class="vid-tag" onclick="pTag(this)">Portrait</span>
+          <span class="vid-tag" onclick="pTag(this)">Business</span><span class="vid-tag" onclick="pTag(this)">Fashion</span>
+          <span class="vid-tag" onclick="pTag(this)">Car</span><span class="vid-tag" onclick="pTag(this)">Flower</span>
+          <span class="vid-tag" onclick="pTag(this)">Sunset</span><span class="vid-tag" onclick="pTag(this)">Space</span>
+          <span class="vid-tag" onclick="pTag(this)">Animals</span>
+        </div>
+        <div id="photo-status" class="status" style="margin-bottom:12px"></div>
+        <div class="gallery" id="photo-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"></div>
+        <div id="photo-more" style="text-align:center;margin-top:16px;display:none">
+          <button class="send" onclick="loadMorePhotos()">加载更多</button>
+        </div>
+      </div>
+    </div>
+    <div class="img-panel" id="img-generate">
+      <div style="max-width:900px;margin:0 auto">
+        <h3 style="color:var(--coffee);margin-bottom:12px">🎨 AI Image Generator</h3>
+        <div class="img-opts">
+          <label>Count:</label>
+          <select id="img-count"><option>1</option><option>2</option><option>4</option></select>
+          <label>Size:</label>
+          <div class="size-btns">
+            <button class="active" onclick="setSize('1024x1024',this)">1:1</button>
+            <button onclick="setSize('1024x1792',this)">9:16</button>
+            <button onclick="setSize('1792x1024',this)">16:9</button>
+          </div>
+          <button class="enhance-btn" onclick="enhancePrompt()" id="enhance-btn">✨ Enhance</button>
+        </div>
+        <div class="img-gen-bar">
+          <textarea id="img-prompt" placeholder="Describe image..." rows="2"></textarea>
+          <button class="send" onclick="genImages()" id="gen-btn" style="height:60px">🎨 Generate</button>
+        </div>
+        <details style="margin:12px 0">
+          <summary style="cursor:pointer;font-size:13px;color:var(--coffee);font-weight:600">📋 24 Templates</summary>
+          <div class="tpl-grid" id="tpl-grid"></div>
+        </details>
+        <div class="gallery" id="img-gallery"></div>
+        <div id="gen-status" class="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="tab-video">
+    <div style="max-width:1000px;margin:0 auto;padding:24px;width:100%">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" id="video-q" placeholder="搜索视频..." style="flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;background:var(--card);outline:none" onkeydown="if(event.key==='Enter')searchVideos()">
+        <button class="send" onclick="searchVideos()">🔍 搜索</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <span class="vid-tag" onclick="vTag(this)">Nature</span><span class="vid-tag" onclick="vTag(this)">City</span>
+        <span class="vid-tag" onclick="vTag(this)">Ocean</span><span class="vid-tag" onclick="vTag(this)">Coffee</span>
+        <span class="vid-tag" onclick="vTag(this)">Tech</span><span class="vid-tag" onclick="vTag(this)">Food</span>
+        <span class="vid-tag" onclick="vTag(this)">Travel</span><span class="vid-tag" onclick="vTag(this)">Aerial</span>
+        <span class="vid-tag" onclick="vTag(this)">Abstract</span><span class="vid-tag" onclick="vTag(this)">Business</span>
+        <span class="vid-tag" onclick="vTag(this)">Fitness</span><span class="vid-tag" onclick="vTag(this)">Rain</span>
+        <span class="vid-tag" onclick="vTag(this)">Sunset</span><span class="vid-tag" onclick="vTag(this)">Space</span>
+        <span class="vid-tag" onclick="vTag(this)">Animals</span>
+      </div>
+      <div id="vid-status" class="status" style="margin-bottom:12px"></div>
+      <div class="vid-grid" id="vid-grid"></div>
+      <div style="text-align:center;margin-top:16px;display:none" id="vid-more">
+        <button class="send" onclick="loadMoreVideos()">加载更多</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="tab-code">
+    <div class="chat-wrap">
+      <div class="messages" id="code-messages"><div class="empty"><div class="icon">💻</div><p>描述需要的代码</p></div></div>
+      <div class="input-bar">
+        <textarea id="code-input" placeholder="描述需要的代码..." rows="1"></textarea>
+        <button class="send" onclick="sendCode()" id="code-btn">生成</button>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="code-dual" style="accent-color:var(--coffee)"> A→B 审
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="tab-game">
+    <div class="chat-wrap">
+      <div class="messages" id="game-messages"><div class="empty"><div class="icon">🎮</div><p>描述想要的小游戏</p></div></div>
+      <div class="input-bar">
+        <textarea id="game-input" placeholder="贪吃蛇、打砖块、2048..." rows="1"></textarea>
+        <button class="send" onclick="sendGame()" id="game-btn">生成</button>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="game-dual" style="accent-color:var(--coffee)"> A→B 审
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="tab-tts">
+    <div style="flex:1;overflow-y:auto">
+      <div class="tts-panel">
+        <h2 style="color:var(--coffee);margin-bottom:16px">🔊 语音合成</h2>
+        <textarea id="tts-text" rows="4" placeholder="输入文字..."></textarea>
+        <div class="voice-grid" id="voice-grid"></div>
+        <button class="gen-btn" onclick="genTTS()" id="tts-btn">🎙 生成语音</button>
+        <div class="tts-result" id="tts-result"><audio id="tts-audio" controls></audio><p class="status" id="tts-status"></p></div>
+      </div>
+    </div>
+    </div>
+  
+  <div class="main" id="tab-music">
+    <div style="flex:1;overflow-y:auto;padding:24px 32px">
+      <div style="max-width:650px;margin:0 auto">
+        <h2 style="color:var(--coffee);margin-bottom:4px">🎵 AI 音乐生成</h2>
+        <p style="color:var(--sub);font-size:13px;margin-bottom:16px">描述你想听的音乐，AI 为你生成 · Suno V4</p>
+        
+        <div style="margin-bottom:12px">
+          <label style="font-size:12px;font-weight:600;color:var(--coffee);display:block;margin-bottom:4px">🎶 描述音乐</label>
+          <textarea id="music-prompt" placeholder="例如：一首轻快的钢琴曲，带有温暖的和弦，适合午后咖啡时光..." rows="3" style="width:100%;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;resize:vertical;font-family:inherit;background:#fff;outline:none"></textarea>
+        </div>
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label style="font-size:12px;font-weight:600;color:var(--coffee);display:block;margin-bottom:4px">🎸 风格</label>
+            <input id="music-style" placeholder="Pop, Classical, Rock..." value="Pop" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;outline:none">
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:var(--coffee);display:block;margin-bottom:4px">📝 标题</label>
+            <input id="music-title" placeholder="歌曲标题" value="My Song" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;outline:none">
+          </div>
+        </div>
+        
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);cursor:pointer">
+            <input type="checkbox" id="music-instr" checked> 纯音乐（无歌词）
+          </label>
+          <label style="font-size:12px;color:var(--sub)">模型：
+            <select id="music-model" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff">
+              <option value="V4">V4（推荐）</option>
+              <option value="V3_5">V3.5</option>
+            </select>
+          </label>
+          <span id="music-credit" style="font-size:11px;color:var(--gold)">积分: --</span>
+        </div>
+        
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <span class="vid-tag" onclick="musicTag(this,'轻快的钢琴曲')">🎹 钢琴</span>
+          <span class="vid-tag" onclick="musicTag(this,'浪漫的吉他情歌')">🎸 吉他</span>
+          <span class="vid-tag" onclick="musicTag(this,'充满活力的电子舞曲')">🎧 电子</span>
+          <span class="vid-tag" onclick="musicTag(this,'舒缓的爵士音乐')">🎷 爵士</span>
+          <span class="vid-tag" onclick="musicTag(this,'中国传统古风音乐')">🏮 古风</span>
+          <span class="vid-tag" onclick="musicTag(this,'激昂的摇滚乐')">🤘 摇滚</span>
+          <span class="vid-tag" onclick="musicTag(this,'放松的雨声大自然白噪音')">🌧️ 白噪音</span>
+        </div>
+        
+        <button class="gen-btn" onclick="genMusic()" id="music-btn">🎵 生成音乐</button>
+        
+        <div id="music-status" style="margin-top:12px;display:none;padding:12px;background:var(--hover);border-radius:10px;text-align:center;color:var(--sub);font-size:13px"></div>
+        
+        <div id="music-results" style="margin-top:16px;display:none">
+          <h3 style="color:var(--coffee);font-size:15px;margin-bottom:10px">🎧 生成结果</h3>
+          <div id="music-list"></div>
+        </div>
+      </div>
+      
+      <!-- Freesound Section -->
+      <div class="fs-section">
+        <h3>🔊 KOPI 音效库  <span style="font-size:11px;font-weight:400;color:var(--sub)">Search & Browse 100k+ sounds</span></h3>
+        <div class="fs-bar">
+          <input id="fs-query" placeholder="🔍 Search sounds… 钢琴 / guitar / rain / 关键词" onkeydown="if(event.key==='Enter')fsSearch()">
+          <select id="fs-dur">
+            <option value="">⏱ 时长 All</option>
+            <option value="duration:[0+TO+10]">&lt;10s</option>
+            <option value="duration:[10+TO+30]">10-30s</option>
+            <option value="duration:[30+TO+120]">30s-2m</option>
+            <option value="duration:[120+TO+600]">2m-10m</option>
+          </select>
+          <select id="fs-sort">
+            <option value="score">🔥 相关度 Relevance</option>
+            <option value="downloads_desc">📥 下载 Downloads</option>
+            <option value="rating_desc">⭐ 评分 Rating</option>
+            <option value="duration_desc">⏱ 从长 Duration ↓</option>
+            <option value="duration_asc">⏱ 从短 Duration ↑</option>
+            <option value="created_desc">🆕 最新 Newest</option>
+          </select>
+          <button class="fs-btn" onclick="fsSearch()">🔍 Search</button>
+        </div>
+        
+        <div class="fs-tags">
+          <span class="fs-tag" onclick="fsTag(this,'piano')">🎹 Piano 钢琴</span>
+          <span class="fs-tag" onclick="fsTag(this,'guitar')">🎸 Guitar 吉他</span>
+          <span class="fs-tag" onclick="fsTag(this,'drums')">🥁 Drums 鼓</span>
+          <span class="fs-tag" onclick="fsTag(this,'bass')">🎸 Bass 贝斯</span>
+          <span class="fs-tag" onclick="fsTag(this,'ambient')">🌌 Ambient 氛围</span>
+          <span class="fs-tag" onclick="fsTag(this,'nature')">🌿 Nature 自然</span>
+          <span class="fs-tag" onclick="fsTag(this,'rain')">🌧️ Rain 雨声</span>
+          <span class="fs-tag" onclick="fsTag(this,'ocean')">🌊 Ocean 海浪</span>
+          <span class="fs-tag" onclick="fsTag(this,'bird')">🐦 Birds 鸟鸣</span>
+          <span class="fs-tag" onclick="fsTag(this,'synth')">🎛️ Synth 合成</span>
+          <span class="fs-tag" onclick="fsTag(this,'jazz')">🎷 Jazz 爵士</span>
+          <span class="fs-tag" onclick="fsTag(this,'orchestra')">🎻 Orchestra 管弦</span>
+          <span class="fs-tag" onclick="fsTag(this,'cinematic')">🎬 Cinematic 电影</span>
+          <span class="fs-tag" onclick="fsTag(this,'electronic')">⚡ Electronic 电子</span>
+          <span class="fs-tag" onclick="fsTag(this,'voice')">🗣️ Voice 人声</span>
+          <span class="fs-tag" onclick="fsTag(this,'sfx')">💥 SFX 音效</span>
+          <span class="fs-tag" onclick="fsTag(this,'loop')">🔄 Loops 循环</span>
+          <span class="fs-tag" onclick="fsTag(this,'field-recording')">🎙️ Field Recording 实录音</span>
+        </div>
+        
+        <div id="fs-status" class="fs-stats"></div>
+        <div id="fs-detail" class="fs-detail"></div>
+        <div id="fs-grid" class="fs-grid"></div>
+        <div id="fs-pages" class="fs-pages"></div>
+      </div>
+      
+    </div>
+  </div>
+  
+    <div class="main" id="tab-demo">
+    <div class="demo-wrap">
+      <div class="demo-container">
+        <div class="demo-header">
+          <h1><span>🤖</span> KOPI AI Agent</h1>
+          <p>不是聊天机器人，而是一个会<span style="color:var(--gold);font-weight:600">理解、计划、执行</span>任务的数字员工。</p>
+        </div>
+        <div class="demo-input-wrap">
+          <input id="demo-task" placeholder="例如：帮我整理客户名单并生成报价单, 分析上季度销售数据并生成报告...">
+        </div>
+        <button onclick="runDemo()" id="demo-btn" class="demo-btn">🚀 启动 AI 员工</button>
+        
+        <!-- Pipeline -->
+        <div class="pipeline" id="pipeline">
+          
+          <!-- Step 1: Understand -->
+          <div class="flow-step" id="s1">
+            <div class="dot pending" id="d1">🧠</div>
+            <div class="card">
+              <div class="card-title">阶段一：理解需求 <span style="font-size:11px;color:var(--sub);font-weight:400">Understanding</span></div>
+              <div class="card-desc" id="s1-desc">接收任务指令，分析用户意图，提取关键参数</div>
+              <div class="card-detail" id="s1-detail">
+                <span class="tag tag-blue">语义分析</span>
+                <span class="tag tag-blue">意图识别</span>
+                <span class="tag tag-blue">关键词提取</span>
+                <div class="brain-visual" id="brain1"><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div></div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 2: Plan -->
+          <div class="flow-step" id="s2">
+            <div class="dot pending" id="d2">🗂</div>
+            <div class="card">
+              <div class="card-title">阶段二：拆解任务 <span style="font-size:11px;color:var(--sub);font-weight:400">Planning</span></div>
+              <div class="card-desc" id="s2-desc">将复杂需求分解为可执行的子任务清单</div>
+              <div class="card-detail" id="s2-detail">
+                <ul class="sub-list" id="sub-list">
+                  <li id="sub1">📊 收集并整理客户数据</li>
+                  <li id="sub2">📝 生成标准报价模板</li>
+                  <li id="sub3">🔍 比对历史价格记录</li>
+                  <li id="sub4">✅ 生成最终交付物</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 3: Execute -->
+          <div class="flow-step" id="s3">
+            <div class="dot pending" id="d3">⚙️</div>
+            <div class="card">
+              <div class="card-title">阶段三：执行处理 <span style="font-size:11px;color:var(--sub);font-weight:400">Execution</span></div>
+              <div class="card-desc" id="s3-desc">调用 AI 工具链处理文件、查询数据、生成内容</div>
+              <div class="card-detail" id="s3-detail">
+                <span class="tag tag-orange">📄 文件读写</span>
+                <span class="tag tag-green">🔎 数据检索</span>
+                <span class="tag tag-purple">✉️ 邮件处理</span>
+                <span class="tag tag-orange">📊 表格分析</span>
+                <span class="tag tag-green">🖼 图像识别</span>
+                <div class="brain-visual" id="brain3"><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div><div class="brain-bar"></div></div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 4: Deliver -->
+          <div class="flow-step" id="s4">
+            <div class="dot pending" id="d4">📊</div>
+            <div class="card">
+              <div class="card-title">阶段四：交付反馈 <span style="font-size:11px;color:var(--sub);font-weight:400">Delivery</span></div>
+              <div class="card-desc" id="s4-desc">生成结构化结果，呈报给负责人，完成闭环</div>
+              <div class="card-detail" id="s4-detail">
+                <span class="tag tag-green">📋 报告生成</span>
+                <span class="tag tag-blue">📈 数据可视化</span>
+                <span class="tag tag-purple">🔔 消息推送</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div class="demo-result" id="demo-result">
+          <div class="result-header">
+            <div class="check">✓</div>
+            <div><strong style="color:#22C55E;font-size:15px">任务执行完成</strong><br><span id="result-task" style="font-size:12px;color:var(--sub)"></span></div>
+          </div>
+          <div class="result-body">
+            <div class="stat-grid">
+              <div class="stat-item"><div class="num" id="stat-time">0</div><div class="label">耗时</div></div>
+              <div class="stat-item"><div class="num" id="stat-tools">0</div><div class="label">工具调用</div></div>
+              <div class="stat-item"><div class="num" id="stat-steps">0</div><div class="label">执行步骤</div></div>
+            </div>
+            <div class="summary" id="result-summary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lb-img"></div>
+
+<script>
+const API='https://kopiaiagent.com/v1';
+const KEY='YOUR_KOPI_API_KEY';
+const DB='/mimo-playground/api';
+const CHAT_MODEL='kopi-grok';
+const TTS_VOICE='en-US-GuyNeural';
+let selectedVoice='冰糖',currentTab='chat',currentConv=null,imageFileB64=null,imgSize='1024x1024';
+let vQuery='',vPage=1,vTotal=0;
+
+// Templates
+const TEMPLATES=[
+  // 🏞 Nature & Landscape
+  {cat:'Nature',t:'Morning mist over a serene lake surrounded by pine trees, golden sunlight piercing through clouds, cinematic landscape photography'},
+  {cat:'Nature',t:'Close-up of a dewdrop on a green leaf, macro photography, vibrant colors, bokeh background, morning light'},
+  {cat:'Nature',t:'A majestic waterfall cascading down moss-covered rocks, rainforest atmosphere, long exposure, dreamy mood'},
+  {cat:'Nature',t:'Enchanted forest with fireflies at night, mystical blue glow, fairy tale atmosphere, fantasy art, cinematic'},
+  {cat:'Nature',t:'Autumn forest path covered in orange and red leaves, soft sunlight filtering through trees, peaceful landscape'},
+  {cat:'Landscape',t:'Snow-capped mountain peaks at sunrise, alpine lake reflection, dramatic sky, ultra-wide angle, Nat Geo style'},
+  {cat:'Landscape',t:'Misty rolling hills in Tuscany, cypress trees, golden hour, warm earthy tones, painterly landscape'},
+  {cat:'Landscape',t:'Desert dunes at sunset with warm orange sand and long shadows, minimal and serene, cinematic wide shot'},
+  {cat:'Landscape',t:'Northern lights over a frozen lake, starry sky, reflection on ice, ethereal green and purple colors'},
+  {cat:'Landscape',t:'Tropical beach with crystal clear turquoise water, white sand, palm trees, aerial drone shot, paradise view'},
+  // 🌆 City & Architecture
+  {cat:'City',t:'Neon-lit street in Tokyo at night, rain-soaked pavement reflecting signs, cyberpunk aesthetic, moody atmosphere'},
+  {cat:'City',t:'Aerial view of a futuristic smart city at dusk, glowing buildings, flying cars, sci-fi cityscape, cinematic'},
+  {cat:'City',t:'Parisian street corner cafe, cobblestone streets, warm lights from windows, romantic evening, impressionist style'},
+  {cat:'Architecture',t:'Minimalist modern architecture with clean geometric lines, glass and steel, dramatic shadows, architectural photography'},
+  {cat:'Architecture',t:'Traditional Japanese temple surrounded by cherry blossoms, soft pink petals, peaceful garden, golden hour'},
+  {cat:'Architecture',t:'Luxury interior of a modern living room, floor-to-ceiling windows, ocean view, warm wood tones, elegant design'},
+  {cat:'Architecture',t:'Cozy bookstore cafe interior, warm lighting, wooden shelves filled with books, hygge atmosphere, rich colors'},
+  {cat:'City',t:'San Francisco cable car on a steep hill, pastel colored Victorian houses, fog rolling in, vintage postcard style'},
+  {cat:'City',t:'Hong Kong skyline at night from Victoria Peak, skyscrapers glowing, harbor reflection, ultra-detailed cityscape'},
+  {cat:'Architecture',t:'Brutalist concrete building in geometric composition, dramatic contrast, black and white architectural photography'},
+  // 👤 Portrait & People
+  {cat:'Portrait',t:'Dramatic portrait with cinematic lighting, chiaroscuro effect, intense eyes, dark background, fine art photography'},
+  {cat:'Portrait',t:'Fashion editorial portrait, bold red lipstick, wind-tossed hair, studio lighting, high contrast, Vogue aesthetic'},
+  {cat:'Portrait',t:'Elderly person with expressive wrinkles and wise eyes, natural window light, storytelling portrait, documentary style'},
+  {cat:'Portrait',t:'Young dancer in mid-air silhouette against sunset sky, graceful movement, freedom, warm golden backlight'},
+  {cat:'Portrait',t:'Professional corporate headshot, soft studio lighting, confident posture, neutral background, sharp focus'},
+  // 🍜 Food & Drink
+  {cat:'Food',t:'Artisan latte art with perfect rosetta pattern, warm ceramic cup, steam rising, rustic wooden table, breakfast mood'},
+  {cat:'Food',t:'Gourmet sushi platter on dark slate, vibrant colors, fresh ingredients, wasabi and ginger accents, fine dining'},
+  {cat:'Food',t:'Dropping chocolate syrup over a stack of fluffy pancakes, berries and whipped cream, comfort food, overhead flat lay'},
+  {cat:'Food',t:'Wine glasses clinking at sunset dinner table, bokeh background, romantic outdoor dining, warm golden tones'},
+  {cat:'Food',t:'Fresh farmers market vegetables and herbs in natural light, vibrant colors, organic aesthetic, overhead food photography'},
+  // 🚀 Tech & Future
+  {cat:'Tech',t:'Futuristic AI chip with neon glow, circuit board details, holographic data projections, cyberpunk tech lab, 8K'},
+  {cat:'Tech',t:'Robot hand reaching for a human hand, dramatic lighting, trust and future concept, sci-fi cinematic, emotional'},
+  {cat:'Tech',t:'Minimalist product shot of a sleek smartphone floating, particle effects, dark gradient background, hero product shot'},
+  {cat:'Tech',t:'Holographic world map display in a dark control room, blue neon lighting, data streams, futuristic command center'},
+  {cat:'Tech',t:'VR headset on a person head, neon wireframe overlay, immersive virtual reality experience, tech lifestyle'},
+  // 🚗 Vehicles & Transport
+  {cat:'Vehicles',t:'Classic red sports car speeding through rain at night, neon reflections on wet asphalt, cinematic, speed blur'},
+  {cat:'Vehicles',t:'Luxury yacht sailing on crystal clear Mediterranean sea, golden hour, elegant and sophisticated, travel photography'},
+  {cat:'Vehicles',t:'Steam locomotive crossing a vintage iron bridge in autumn forest, nostalgic, warm tones, romantic railway photography'},
+  {cat:'Vehicles',t:'Private jet on runway at sunset, luxury travel concept, golden backlight, silhouette of aircraft, aspirational'},
+  // 🎨 Abstract & Art
+  {cat:'Abstract',t:'Fluid gold and deep burgundy acrylic paint swirling on canvas, metallic sheen, luxury abstract art, high detail'},
+  {cat:'Abstract',t:'Geometric abstract composition with pastel gradients, overlapping circles and lines, modern minimalist wall art'},
+  {cat:'Abstract',t:'Vibrant neon wave patterns in dark space, glowing energy lines, synthwave aesthetic, retrowave style wallpaper'},
+  {cat:'Abstract',t:'Fractal mandala in vivid purple and teal, intricate symmetrical patterns, meditative, digital art, detailed'},
+  // 🧙 Fantasy & Sci-Fi
+  {cat:'Fantasy',t:'Majestic dragon perched on a medieval castle tower, moonlit night, epic fantasy, Dungeons and Dragons style, cinematic'},
+  {cat:'Fantasy',t:'Wizard casting a glowing spell in an ancient library, floating books, magical blue light, fantasy art, detailed'},
+  {cat:'Sci-Fi',t:'Astronaut standing on an alien planet with binary suns, colorful nebula in sky, epic space exploration, sci-fi art'},
+  {cat:'Sci-Fi',t:'Cyberpunk street market in rain, holographic advertisements, neon signs, crowded alley, dystopian future, Blade Runner'},
+  {cat:'Sci-Fi',t:'Spaceship interior bridge with panoramic view of distant galaxy, holographic star map, futuristic control panels'},
+  // 🐾 Animals
+  {cat:'Animals',t:'Majestic white tiger in snow, piercing blue eyes, wildlife photography, shallow depth of field, National Geographic'},
+  {cat:'Animals',t:'Humpback whale breaching the ocean surface at sunset, dramatic splash, golden light, nature documentary style'},
+  {cat:'Animals',t:'Fluffy husky puppy playing in autumn leaves, joyful expression, warm golden hour lighting, cute pet portrait'},
+  {cat:'Animals',t:'Colorful macaw parrot with rainbow feathers, close-up portrait, tropical vibrant colors, detailed feather texture'},
+  // 🏃 Lifestyle & Activity
+  {cat:'Lifestyle',t:'Person doing yoga at sunrise on a mountain cliff, peaceful silhouette, meditation, wellness lifestyle, inspirational'},
+  {cat:'Lifestyle',t:'Surfer catching a perfect wave at golden hour, crystal clear curl, action shot, ocean spray, vibrant lifestyle photo'},
+  {cat:'Lifestyle',t:'Family having picnic in a blooming meadow, spring flowers, warm sunlight, candid happiness, lifestyle photography'},
+  // ⛪ Spiritual & History
+  {cat:'Spiritual',t:'Ancient stone temple in dense jungle, vines and moss covering ruins, mysterious, Indiana Jones adventure, cinematic'},
+  {cat:'Spiritual',t:'Light rays streaming through stained glass windows in a gothic cathedral, dust motes dancing, divine atmosphere'},
+  {cat:'History',t:'Viking longship sailing through a fjord at sunset, dramatic sky, epic historical reenactment, cinematic wide shot'},
+  // 🎉 Events
+  {cat:'Events',t:'Wedding couple under a canopy of fairy lights at dusk, romantic bokeh, warm magical atmosphere, dreamy wedding photo'},
+  {cat:'Events',t:'Fireworks exploding over a festive night market, vibrant colors, celebration, street food stalls, lively atmosphere'},
+  // 🎵 Music
+  {cat:'Music',t:'Live concert with crowd silhouettes, dramatic stage lighting in red and blue, guitar player, energetic music festival'},
+  {cat:'Music',t:'Vinyl record player with warm analog tones, vintage audio equipment, cozy listening room, nostalgic music culture'},
+  // 🌿 Seasonal
+  {cat:'Seasonal',t:'Cherry blossom tunnel in full bloom, pink petals falling like snow, spring magic, soft dreamy light, Japan travel'},
+  {cat:'Seasonal',t:'Cozy winter cabin in snow with warm windows glowing, chimney smoke, Christmas lights on pine trees, hygge winter mood'},
+];
+document.getElementById('tpl-grid').innerHTML=TEMPLATES.map(t=>
+  `<div class="tpl-btn" onclick="document.getElementById('img-prompt').value='${esc(t.t)}'"><span class="cat">${t.cat}</span>${t.t.slice(0,60)}...</div>`
+).join('');
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,"\\'")}
+function openLightbox(src){document.getElementById('lb-img').src=src;document.getElementById('lightbox').classList.add('show')}
+function toggleSidebar(){document.querySelector('.sidebar').classList.toggle('open');document.getElementById('sidebar-overlay').classList.toggle('show')}
+
+// Tab
+function switchTab(name){
+  currentTab=name;
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.main').forEach(m=>m.classList.toggle('active',m.id==='tab-'+name));
+  const subs={chat:'流式对话',image:'分析+搜索+生成',video:'视频搜索',code:'代码生成',game:'游戏生成',tts:'语音合成',music:'AI 音乐生成',demo:'AI 员工'};
+  document.getElementById('header-sub').textContent=subs[name]||'';
+  if(name!='demo')loadConvs(name);
+}
+function setImgMode(m,b){document.querySelectorAll('.img-mode button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('img-analyze').classList.toggle('active',m==='analyze');document.getElementById('img-search').classList.toggle('active',m==='search');document.getElementById('img-generate').classList.toggle('active',m==='generate')}
+function setSize(s,b){imgSize=s;document.querySelectorAll('.size-btns button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+
+// Conversations
+async function loadConvs(tab){
+  try{
+    const r=await fetch(`${DB}/conversations?tab=${tab}`);
+    const convs=await r.json();
+    document.getElementById('conv-list').innerHTML=convs.length?'':`<div style="padding:16px;text-align:center;color:var(--sub);font-size:13px">暂无对话</div>`;
+    convs.forEach(c=>{
+      const d=document.createElement('div');
+      d.className='conv-item'+(currentConv?.id===c.id?' active':'');
+      const t=new Date(c.updated_at+'Z');
+      d.innerHTML=`<span class="title">${esc(c.title)}</span><span class="time">${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}</span><span class="del" onclick="event.stopPropagation();delConv(${c.id})">×</span>`;
+      d.onclick=()=>loadConv(c);
+      document.getElementById('conv-list').appendChild(d);
+    });
+  }catch(e){}
+}
+async function newConv(){
+  const r=await fetch(`${DB}/conversations`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:currentTab})});
+  currentConv=await r.json();
+  clearMsgs();await loadConvs(currentTab);
+}
+async function loadConv(c){
+  currentConv=c;clearMsgs();await loadConvs(currentTab);
+  const r=await fetch(`${DB}/conversations/${c.id}/messages`);
+  const msgs=await r.json();
+  msgs.forEach(m=>addMsg(m.content,m.role));
+}
+async function delConv(id){
+  if(!confirm('删除？'))return;
+  await fetch(`${DB}/conversations/${id}`,{method:'DELETE'});
+  if(currentConv?.id===id){currentConv=null;clearMsgs()}
+  await loadConvs(currentTab);
+}
+function clearMsgs(){document.getElementById(currentTab+'-messages').querySelectorAll(':scope > .msg').forEach(x=>x.remove());const e=document.getElementById(currentTab+'-messages').querySelector('.empty');if(e)e.remove()}
+async function autoConv(){
+  if(currentConv&&currentConv.tab===currentTab)return currentConv;
+  const r=await fetch(`${DB}/conversations`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab:currentTab})});
+  currentConv=await r.json();await loadConvs(currentTab);return currentConv;
+}
+async function saveMsg(role,content,extra){
+  if(!currentConv)return;
+  await fetch(`${DB}/conversations/${currentConv.id}/messages`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,content,extra})});
+  if(role==='user'&&currentConv.title==='新对话'){
+    const title=content.slice(0,30)+(content.length>30?'...':'');
+    await fetch(`${DB}/conversations/${currentConv.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title})});
+    currentConv.title=title;await loadConvs(currentTab);
+  }
+}
+
+// Messages
+function addMsg(content,role,html){
+  const c=document.getElementById(currentTab+'-messages');
+  const emp=c.querySelector('.empty');if(emp)emp.remove();
+  const d=document.createElement('div');d.className='msg '+role;
+  if(html)d.innerHTML=content;else d.textContent=content;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+  return d;
+}
+function renderMd(s){
+  s=s.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>`<pre><code>${esc(c)}</code></pre>`);
+  s=s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
+  return s;
+}
+async function streamChat(messages,el){
+  const res=await fetch(API+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:CHAT_MODEL,messages,stream:true,max_tokens:8192})});
+  if(!res.ok){const e=await res.text();throw new Error('API '+res.status+': '+e.slice(0,100))}
+  const reader=res.body.getReader(),dec=new TextDecoder();let text='';
+  while(true){
+    const{done,value}=await reader.read();if(done)break;
+    for(const line of dec.decode(value).split('\n')){
+      if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]'||d==='[DONE]')break;
+      try{const c=JSON.parse(d).choices[0].delta;text+=c.content||c.reasoning_content||'';el.innerHTML=renderMd(text)}catch(e){}
+    }
+    const mc=document.getElementById(currentTab+'-messages');if(mc)mc.scrollTop=999999;
+  }
+  return text;
+}
+
+// --- Chat ---
+async function sendMsg(){
+  const inp=document.getElementById('chat-input'),t=inp.value.trim();if(!t)return;
+  const webOn=document.getElementById('web-toggle')?.checked;
+  inp.value='';inp.style.height='auto';await autoConv();
+  addMsg(t,'user');await saveMsg('user',t);
+  const el=addMsg(webOn?'🌐 搜索中...':'...','assistant',true);
+  try{
+    if(webOn){
+      const r=await fetch(DB+'/chat/web',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:t}]})});
+      const d=await r.json();
+      if(!d.ok)throw new Error(d.error);
+      el.innerHTML=renderMd(d.content);await saveMsg('assistant',d.content);
+    }else{
+      const r=await streamChat([{role:'user',content:t}],el);await saveMsg('assistant',r);
+    }
+  }catch(e){el.textContent='❌ '+e.message}
+}
+
+// --- Image Analyze ---
+function previewImage(f){
+  if(!f.files[0])return;
+  const r=new FileReader();
+  r.onload=()=>{
+    imageFileB64=r.result;
+    document.getElementById('image-thumb').src=imageFileB64;
+    document.getElementById('image-filename').textContent=f.files[0].name;
+    document.getElementById('image-preview').style.display='flex';
+    // Auto-focus input
+    document.getElementById('image-input').focus();
+  };
+  r.readAsDataURL(f.files[0]);
+}
+function clearImage(){
+  imageFileB64=null;
+  document.getElementById('image-file').value='';
+  document.getElementById('image-preview').style.display='none';
+  document.getElementById('image-thumb').src='';
+}
+function setImagePrompt(t){
+  document.getElementById('image-input').value=t;
+  document.getElementById('image-input').focus();
+  // Trigger send if image already uploaded
+  if(imageFileB64) sendImage();
+}
+function handleDrop(e){
+  e.preventDefault();
+  const file=e.dataTransfer.files[0];
+  if(file&&file.type.startsWith('image/')){
+    document.getElementById('image-file').files=e.dataTransfer.files;
+    previewImage(document.getElementById('image-file'));
+  }
+}
+// Paste image support
+document.addEventListener('paste',function(e){
+  const active=document.querySelector('.main.active');
+  if(!active||active.id!=='tab-image')return;
+  // Don't intercept if textarea is focused (user is typing)
+  if(document.activeElement&&document.activeElement.tagName==='TEXTAREA')return;
+  const items=e.clipboardData.items;
+  for(const item of items){
+    if(item.type.startsWith('image/')){
+      const file=item.getAsFile();
+      if(file){
+        const dt=new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('image-file').files=dt.files;
+        previewImage(document.getElementById('image-file'));
+        e.preventDefault();
+        break;
+      }
+    }
+  }
+});
+async function sendImage(){
+  if(!imageFileB64){addMsg('请先上传图片','assistant');return}
+  const inp=document.getElementById('image-input'),t=inp.value.trim()||'描述这张图片';inp.value='';
+  await autoConv();
+  // Show image in chat
+  const imgMsg=document.createElement('div');
+  imgMsg.className='msg user';
+  const imgEl=document.createElement('img');
+  imgEl.src=imageFileB64;
+  imgEl.style.cssText='max-width:200px;max-height:150px;border-radius:8px;cursor:pointer';
+  imgEl.onclick=()=>openLightbox(imageFileB64);
+  const textEl=document.createElement('div');
+  textEl.style.cssText='font-size:12px;opacity:.8;margin-top:4px';
+  textEl.textContent=t;
+  const wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;align-items:flex-start;gap:8px;flex-direction:column';
+  wrap.appendChild(imgEl);
+  wrap.appendChild(textEl);
+  imgMsg.appendChild(wrap);
+  document.getElementById('image-messages').appendChild(imgMsg);
+  await saveMsg('user','[图片] '+t);
+  const el=addMsg('分析中...','assistant',true);
+  try{
+    const msgs=[{role:'user',content:[{type:'text',text:t},{type:'image_url',image_url:{url:imageFileB64}}]}];
+    const r=await fetch(API+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:CHAT_MODEL,messages:msgs,stream:true,max_tokens:8192})});
+    const reader=r.body.getReader(),dec=new TextDecoder();let text='';
+    while(true){const{done,value}=await reader.read();if(done)break;for(const ln of dec.decode(value).split('\n')){if(!ln.startsWith('data:'))continue;const d=ln.slice(5).trim();if(d==='[DONE]')break;try{const c=JSON.parse(d).choices[0].delta;text+=c.content||c.reasoning_content||'';el.innerHTML=renderMd(text)}catch(e){}}}
+    await saveMsg('assistant',text);
+    clearImage();
+  }catch(e){el.textContent='❌ '+e.message}
+}
+
+
+// --- Photo Search (Pexels) ---
+let pQuery='',pPage=1,pTotal=0;
+function pTag(el){document.getElementById('photo-q').value=el.textContent;searchPhotos()}
+async function searchPhotos(){
+  const q=document.getElementById('photo-q').value.trim();if(!q)return;
+  pQuery=q;pPage=1;document.getElementById('photo-grid').innerHTML='';await doPhotoSearch();
+}
+async function loadMorePhotos(){pPage++;await doPhotoSearch()}
+async function doPhotoSearch(){
+  const st=document.getElementById('photo-status');st.innerHTML='<span class="spinner"></span> Searching...';
+  try{
+    const r=await fetch(`${DB}/photo/search`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:pQuery,per_page:12,page:pPage})});
+    const d=await r.json();if(!d.ok)throw new Error(d.error);
+    const grid=document.getElementById('photo-grid');
+    d.photos.forEach(p=>{
+      const img=document.createElement('img');img.src=p.thumb;img.loading='lazy';
+      img.style.cssText='border-radius:8px;cursor:pointer;border:1px solid var(--border);aspect-ratio:1;object-fit:cover';
+      img.onclick=()=>{document.getElementById('lb-img').src=p.url;document.getElementById('lightbox').classList.add('show')};
+      grid.appendChild(img);
+    });
+    document.getElementById('photo-more').style.display=d.photos.length>=12?'block':'none';const pm=document.getElementById('photo-more');if(pm)setTimeout(()=>pm.scrollIntoView({behavior:'smooth',block:'end'}),100);
+    st.textContent=`${d.photos.length} photos`;
+  }catch(e){st.textContent='❌ '+e.message}
+}
+
+// --- Image Generate ---
+async function genImages(){
+  const p=document.getElementById('img-prompt').value.trim();if(!p)return;
+  const n=document.getElementById('img-count').value;
+  document.getElementById('gen-btn').disabled=true;
+  document.getElementById('gen-status').innerHTML='<span class="spinner"></span> Generating...';
+  try{
+    const r=await fetch(`${DB}/image/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,n:n,size:imgSize})});
+    const d=await r.json();if(!d.ok)throw new Error(d.error);
+    const g=document.getElementById('img-gallery');
+    d.urls.forEach(u=>{const img=document.createElement('img');img.src=u;img.loading='lazy';img.onclick=()=>{document.getElementById('lb-img').src=u;document.getElementById('lightbox').classList.add('show')};g.prepend(img)});
+    document.getElementById('gen-status').textContent=`✅ ${d.urls.length} images`;
+    await autoConv();await saveMsg('user','[生成] '+p);await saveMsg('assistant',`🎨 ${d.urls.length} images`,JSON.stringify(d.urls));
+  }catch(e){document.getElementById('gen-status').textContent='❌ '+e.message}
+  document.getElementById('gen-btn').disabled=false;
+}
+async function enhancePrompt(){
+  const p=document.getElementById('img-prompt').value.trim();if(!p)return;
+  const btn=document.getElementById('enhance-btn');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
+  try{const r=await fetch(`${DB}/image/enhance`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});const d=await r.json();if(d.ok)document.getElementById('img-prompt').value=d.enhanced}catch(e){alert(e.message)}
+  btn.disabled=false;btn.textContent='✨ Enhance';
+}
+
+// --- Video ---
+function vTag(el){document.getElementById('video-q').value=el.textContent;searchVideos()}
+async function searchVideos(){
+  const q=document.getElementById('video-q').value.trim();if(!q)return;
+  vQuery=q;vPage=1;document.getElementById('vid-grid').innerHTML='';await doVideoSearch();
+}
+async function loadMoreVideos(){vPage++;await doVideoSearch()}
+async function doVideoSearch(){
+  document.getElementById('vid-status').innerHTML='<span class="spinner"></span> Searching...';
+  try{
+    const r=await fetch(`${DB}/video/search`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:vQuery,per_page:6,page:vPage})});
+    const d=await r.json();if(!d.ok)throw new Error(d.error);
+    d.videos.forEach(v=>{
+      const card=document.createElement('div');card.className='vid-card';
+      card.innerHTML=`<video src="${v.video_url}" poster="${v.thumbnail}" preload="metadata" muted loop playsinline onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video><div class="info"><span>${v.quality}</span><span>${v.duration}s</span></div>`;
+      card.onclick=()=>playVideo(v);document.getElementById('vid-grid').appendChild(card);
+    });
+    document.getElementById('vid-more').style.display=d.videos.length>=6?'block':'none';
+    document.getElementById('vid-status').textContent=`${d.videos.length} videos found`;const vm=document.getElementById('vid-more');if(vm)setTimeout(()=>vm.scrollIntoView({behavior:'smooth',block:'end'}),100);
+  }catch(e){document.getElementById('vid-status').textContent='❌ '+e.message}
+}
+function playVideo(v){
+  document.getElementById('vid-grid').innerHTML=`<div style="grid-column:1/-1;max-width:800px;margin:0 auto"><video src="${v.video_url}" controls autoplay style="width:100%;border-radius:10px"></video><div style="margin-top:8px;display:flex;gap:8px"><button class="send" onclick="searchVideos()" style="font-size:12px">← 返回</button></div></div>`;
+  document.getElementById('vid-more').style.display='none';
+}
+
+// Non-streaming chat (for review step)
+async function chatOnce(messages,model){
+  const res=await fetch(API+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:model||CHAT_MODEL,messages,stream:false,max_tokens:8192})});
+  const d=await res.json();
+  return d.choices?.[0]?.message?.content||d.choices?.[0]?.message?.reasoning_content||'';
+}
+
+// --- Code ---
+async function sendCode(){
+  const inp=document.getElementById('code-input'),t=inp.value.trim();if(!t)return;
+  const dual=document.getElementById('code-dual').checked;
+  inp.value='';inp.style.height='auto';await autoConv();
+  addMsg(t,'user');await saveMsg('user',t);
+  const el=addMsg('生成中...','assistant',true);
+  try{
+    const sys='You are a coding assistant. Generate COMPLETE, RUNNABLE code. If the output is HTML/JS, wrap it in a ```html code block so it can be previewed. For other languages, use ```language. Always output the FULL working code, never omit parts.';
+    const code=await streamChat([{role:'system',content:sys},{role:'user',content:t}],el);
+    await saveMsg('assistant',code);
+    // Extract HTML code block with flexible matching
+    const html=extractHtml(code);
+    if(html){
+      const blob=new Blob([html],{type:'text/html'});
+      const url=URL.createObjectURL(blob);
+      const wrap=document.createElement('div');
+      wrap.innerHTML=`<div class="preview-box" style="position:relative"><div style="display:flex;gap:8px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0"><span style="font-size:12px;color:var(--sub);flex:1">▶ 实时预览</span><button onclick="window.open('${url}','_blank')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:11px">↗ 新窗口</button></div><iframe src="${url}" style="width:100%;height:450px;border:none;border-radius:0 0 8px 8px"></iframe></div>`;
+      el.appendChild(wrap);
+    }
+    // Dual review mode
+    if(dual){
+      const el2=addMsg('🔍 B 模型审查中...','assistant',true);
+      try{
+        const reviewPrompt='Review the following code carefully. Find bugs, security issues, performance problems, and stylistic improvements. Then output the IMPROVED version of the code. If it\'s HTML, wrap in ```html. Explain briefly what you changed and why.\n\n```\n'+code+'\n```';
+        const improved=await chatOnce([{role:'system',content:'You are a senior code reviewer. Be thorough but constructive. Output the improved code in full.'},{role:'user',content:reviewPrompt}]);
+        el2.innerHTML=renderMd(improved);
+        await saveMsg('assistant',improved);
+        const html2=extractHtml(improved);
+        if(html2){
+          const blob2=new Blob([html2],{type:'text/html'});
+          const url2=URL.createObjectURL(blob2);
+          const wrap2=document.createElement('div');
+          wrap2.innerHTML=`<div class="preview-box" style="position:relative"><div style="display:flex;gap:8px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0"><span style="font-size:12px;color:var(--sub);flex:1">✅ B 模型优化版预览</span><button onclick="window.open('${url2}','_blank')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:11px">↗ 新窗口</button></div><iframe src="${url2}" style="width:100%;height:450px;border:none;border-radius:0 0 8px 8px"></iframe></div>`;
+          el2.appendChild(wrap2);
+        }
+      }catch(e){el2.textContent='❌ 审查失败: '+e.message}
+    }
+  }catch(e){el.textContent='❌ '+e.message}
+}
+
+// --- Game ---
+async function sendGame(){
+  const inp=document.getElementById('game-input'),t=inp.value.trim();if(!t)return;
+  const dual=document.getElementById('game-dual').checked;
+  inp.value='';inp.style.height='auto';await autoConv();
+  addMsg(t,'user');await saveMsg('user',t);
+  const el=addMsg('生成游戏中...','assistant',true);
+  try{
+    const sys='You are a game developer. Generate a COMPLETE HTML5 game in a SINGLE HTML file. Requirements: inline CSS+JS, touch-friendly controls, scoring system, great visuals. Wrap the FULL code in a ```html code block. Make the game fully playable immediately.';
+    const code=await streamChat([{role:'system',content:sys},{role:'user',content:t}],el);
+    await saveMsg('assistant',code);
+    // Extract HTML code block with flexible matching
+    const html=extractHtml(code);
+    if(html){
+      const blob=new Blob([html],{type:'text/html'});
+      const url=URL.createObjectURL(blob);
+      const wrap=document.createElement('div');
+      wrap.innerHTML=`<div class="preview-box" style="position:relative"><div style="display:flex;gap:8px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0"><span style="font-size:12px;color:var(--sub);flex:1">🎮 游戏预览</span><button onclick="window.open('${url}','_blank')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:11px">↗ 新窗口</button></div><iframe src="${url}" style="width:100%;height:480px;border:none;border-radius:0 0 8px 8px"></iframe></div>`;
+      el.appendChild(wrap);
+    }
+    // Dual review mode for Game
+    if(dual){
+      const el2=addMsg('🔍 B 模型审查游戏...','assistant',true);
+      try{
+        const reviewPrompt='Review this HTML5 game code. Find bugs, gameplay issues, performance problems, and fun-factor improvements. Output the IMPROVED version. Wrap in ```html. Explain key fixes.\n\n```\n'+code+'\n```';
+        const improved=await chatOnce([{role:'system',content:'You are a senior game developer reviewer. Focus on bugs, gameplay, touch support, and performance.'},{role:'user',content:reviewPrompt}]);
+        el2.innerHTML=renderMd(improved);
+        await saveMsg('assistant',improved);
+        const html2=extractHtml(improved);
+        if(html2){
+          const blob2=new Blob([html2],{type:'text/html'});
+          const url2=URL.createObjectURL(blob2);
+          const wrap2=document.createElement('div');
+          wrap2.innerHTML=`<div class="preview-box" style="position:relative"><div style="display:flex;gap:8px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0"><span style="font-size:12px;color:var(--sub);flex:1">✅ B 模型优化版游戏</span><button onclick="window.open('${url2}','_blank')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:11px">↗ 新窗口</button></div><iframe src="${url2}" style="width:100%;height:480px;border:none;border-radius:0 0 8px 8px"></iframe></div>`;
+          el2.appendChild(wrap2);
+        }
+      }catch(e){el2.textContent='❌ 审查失败: '+e.message}
+    }
+  }catch(e){el.textContent='❌ '+e.message}
+}
+
+// Extract HTML from AI response - multiple fallback strategies
+function extractHtml(text){
+  if(!text)return null;
+  // Strategy 1: Standard ```html ... ``` block
+  let m=text.match(/```html\s*\n([\s\S]*?)\n```/);
+  if(m && m[1].trim().length>50) return m[1];
+  // Strategy 2: ```HTML (uppercase)
+  m=text.match(/```HTML\s*\n([\s\S]*?)\n```/);
+  if(m && m[1].trim().length>50) return m[1];
+  // Strategy 3: ``` ... ``` without language tag, but contains <html or <!DOCTYPE
+  m=text.match(/```\s*\n([\s\S]*?)\n```/);
+  if(m && (m[1].includes('<html') || m[1].includes('<!DOCTYPE') || m[1].includes('<canvas'))) return m[1];
+  // Strategy 4: Look for raw <!DOCTYPE html> or <html> in the text
+  m=text.match(/(<!DOCTYPE\s+html[\s\S]*?<\/html>)/i);
+  if(m) return m[1];
+  m=text.match(/(<html[\s\S]*?<\/html>)/i);
+  if(m) return m[1];
+  // Strategy 5: Canvas-based game without full HTML
+  m=text.match(/(<canvas[\s\S]*?<\/canvas>[\s\S]*?<script[\s\S]*?<\/script>)/i);
+  if(m) return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#1a1a2e;display:flex;justify-content:center;align-items:center;min-height:100vh}</style></head><body>'+m[1]+'</body></html>';
+  return null;
+}
+
+// --- TTS ---
+voices.forEach(v=>{
+  const b=document.createElement('div');b.className='voice-btn'+(v===selectedVoice?' selected':'');b.textContent=v;
+  b.onclick=()=>{selectedVoice=v;document.querySelectorAll('.voice-btn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')};
+  document.getElementById('voice-grid').appendChild(b);
+});
+async function genTTS(){
+  const t=document.getElementById('tts-text').value.trim();if(!t)return;
+  const btn=document.getElementById('tts-btn');btn.disabled=true;btn.textContent='⏳';
+  document.getElementById('tts-result').style.display='none';
+  try{
+    const r=await fetch(`${DB}/tts`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,voice:TTS_VOICE})});
+    const d=await r.json();if(!d.ok)throw new Error(d.error||'TTS failed');
+    document.getElementById('tts-audio').src=d.url;
+    document.getElementById('tts-status').textContent=`${TTS_VOICE} · ${t.length} chars · ${d.size||''}`;
+    document.getElementById('tts-result').style.display='block';
+  }catch(e){alert('❌ '+e.message)}
+  btn.disabled=false;btn.textContent='🎙 Generate';
+}
+
+// Auto-resize
+document.querySelectorAll('textarea').forEach(t=>{
+  t.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'});
+  t.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const s=this.closest('.input-bar')?.querySelector('.send');if(s)s.click()}});
+});
+
+switchTab('chat');
+
+// --- Music: Suno API ---
+const SUNO_KEY='YOUR_SUNO_KEY';
+const SUNO_API='https://api.sunoapi.org';
+let musicPolling=false;
+
+function musicTag(el,t){
+  document.getElementById('music-prompt').value=t;
+  el.style.borderColor='var(--gold)';
+  setTimeout(()=>el.style.borderColor='',1500);
+}
+
+async function genMusic(){
+  const prompt=document.getElementById('music-prompt').value.trim();
+  if(!prompt){showMusicStatus('请输入音乐描述');return}
+  const btn=document.getElementById('music-btn');
+  btn.disabled=true;btn.textContent='⏳ 生成中...';
+  showMusicStatus('🎵 正在创建生成任务...');
+  try{
+    // 1. Create task
+    const res=await fetch(SUNO_API+'/api/v1/generate',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+SUNO_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        prompt:prompt,
+        style:document.getElementById('music-style').value.trim()||'Pop',
+        title:document.getElementById('music-title').value.trim()||'My Song',
+        customMode:true,
+        instrumental:document.getElementById('music-instr').checked,
+        model:document.getElementById('music-model').value,
+        callBackUrl:'https://sub.readinghero.xyz/suno-callback'
+      })
+    });
+    const data=await res.json();
+    if(data.code!==200)throw new Error(data.msg||'创建任务失败');
+    const taskId=data.data.taskId;
+    showMusicStatus('⏳ 任务已提交，等待 AI 生成音乐...（通常30-60秒）');
+    // 2. Poll for result
+    await pollMusicResult(taskId);
+  }catch(e){
+    showMusicStatus('❌ '+e.message);
+  }
+  btn.disabled=false;btn.textContent='🎵 生成音乐';
+}
+
+async function pollMusicResult(taskId){
+  let attempts=0,maxAttempts=60;
+  while(attempts<maxAttempts){
+    attempts++;
+    const res=await fetch(SUNO_API+'/api/v1/generate/record-info?taskId='+taskId,{
+      headers:{'Authorization':'Bearer '+SUNO_KEY}
+    });
+    const data=await res.json();
+    if(data.code!==200){showMusicStatus('❌ 查询失败');return}
+    const status=data.data.status;
+    if(status==='SUCCESS'||status==='FIRST_SUCCESS'){
+      showMusicStatus('✅ 音乐生成完成！');
+      displayMusicResult(data.data.response);
+      return;
+    }
+    if(status==='CREATE_TASK_FAILED'||status==='GENERATE_AUDIO_FAILED'||status==='SENSITIVE_WORD_ERROR'){
+      showMusicStatus('❌ 生成失败：'+status);
+      return;
+    }
+    showMusicStatus('⏳ 生成中...（'+status+'）'+' ⏱ '+attempts+'s');
+    await new Promise(r=>setTimeout(r,3000));
+  }
+  showMusicStatus('⏰ 超时，请稍后刷新页面查看');
+}
+
+function displayMusicResult(response){
+  if(!response)return;
+  let items=[];
+  if(response.sunoData&&Array.isArray(response.sunoData)){
+    items=response.sunoData;
+  }else if(Array.isArray(response)){
+    items=response;
+  }else{
+    items=[response];
+  }
+  const list=document.getElementById('music-list');
+  list.innerHTML='';
+  items.forEach((item,i)=>{
+    const audioUrl=item.streamAudioUrl||item.audioUrl||'';
+    const title=item.title||'音乐 '+(i+1);
+    const imageUrl=item.imageUrl||item.cover_url||'';
+    const duration=item.duration||'';
+    const card=document.createElement('div');
+    card.style.cssText='background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px';
+    let html='<div style="display:flex;gap:12px;align-items:center">';
+    if(imageUrl)html+='<img src="'+imageUrl+'" style="width:50px;height:50px;border-radius:8px;object-fit:cover">';
+    html+='<div style="flex:1"><div style="font-weight:600;color:var(--coffee);font-size:14px">'+esc(title)+'</div>';
+    if(duration)html+='<div style="font-size:11px;color:var(--sub)">⏱ '+duration+'s</div>';
+    html+='</div></div>';
+    if(audioUrl)html+='<audio controls style="width:100%;margin-top:10px;height:40px"><source src="'+audioUrl+'" type="audio/mpeg">暂不支持播放</audio>';
+    if(item.lyric)html+='<div style="font-size:11px;color:var(--sub);margin-top:6px;white-space:pre-wrap;max-height:100px;overflow-y:auto">'+esc(item.lyric.slice(0,300))+'</div>';
+    card.innerHTML=html;
+    list.appendChild(card);
+  });
+  document.getElementById('music-results').style.display='block';
+}
+
+function showMusicStatus(msg){
+  const el=document.getElementById('music-status');
+  el.style.display='block';
+  el.innerHTML=msg.replace(/\n/g,'<br>');
+}
+
+// Check credit on page load (optional, silent fail)
+setTimeout(async()=>{
+  try{
+    const r=await fetch(SUNO_API+'/api/v1/generate/record-info?taskId=credit-check',{headers:{'Authorization':'Bearer '+SUNO_KEY}});
+    const d=await r.json();
+  }catch(e){}
+},1000);
+
+// --- Freesound API ---
+const FS_KEY='YOUR_FREESOUND_KEY';
+const FS_API='https://freesound.org/apiv2';
+let fsPage=1, fsQuery='', fsFilter='', fsSort='score';
+
+function fsTag(el,q){
+  document.querySelectorAll('.fs-tag').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('fs-query').value=q;
+  fsSearch();
+}
+
+async function fsSearch(page){
+  fsPage=page||1;
+  fsQuery=document.getElementById('fs-query').value.trim()||'piano';
+  fsFilter=document.getElementById('fs-dur').value;
+  fsSort=document.getElementById('fs-sort').value;
+  document.getElementById('fs-detail').classList.remove('show');
+  document.getElementById('fs-status').textContent='⏳ Searching...';
+  document.getElementById('fs-grid').innerHTML='<div class="fs-loading"><span class="spinner"></span> Searching KOPI…</div>';
+  document.getElementById('fs-pages').innerHTML='';
+  try{
+    let url=FS_API+'/search/text/?query='+encodeURIComponent(fsQuery)+'&fields=id,name,username,previews,duration,tags,images&page='+fsPage+'&sort='+fsSort;
+    if(fsFilter)url+='&filter='+encodeURIComponent(fsFilter);
+    const r=await fetch(url,{headers:{'Authorization':'Token '+FS_KEY}});
+    const d=await r.json();
+    if(!d.results||!d.results.length){
+      document.getElementById('fs-status').textContent='❌ No results found';
+      document.getElementById('fs-grid').innerHTML='<div style="text-align:center;padding:30px;color:var(--sub)">🔍 No results for "'+esc(fsQuery)+'"</div>';
+      return;
+    }
+    document.getElementById('fs-status').textContent='🎵 '+d.count+' sounds · Page '+fsPage+(d.next?' · → more':'');
+    renderFSResults(d.results);
+    renderFSPages(d);
+  }catch(e){
+    document.getElementById('fs-status').textContent='❌ Error: '+e.message;
+    document.getElementById('fs-grid').innerHTML='<div style="text-align:center;padding:30px;color:var(--sub)">⚠️ Search failed</div>';
+  }
+}
+
+function renderFSResults(results){
+  const grid=document.getElementById('fs-grid');
+  grid.innerHTML='';
+  results.forEach(s=>{
+    const preview=s.previews?.['preview-hq-mp3']||s.previews?.['preview-lq-mp3']||'';
+    const img=s.images?.['waveform_m']||s.images?.['waveform_l']||'';
+    const dur=s.duration?s.duration.toFixed(1)+'s':'';
+    const tags=(s.tags||[]).slice(0,6);
+    const card=document.createElement('div');
+    card.className='fs-card';
+    card.innerHTML='<div class="fs-card-body">'+
+      '<div class="fs-card-title" onclick="fsDetail('+s.id+')" style="cursor:pointer">'+esc(s.name)+'</div>'+
+      '<div class="fs-card-meta">'+
+        '<span>👤 '+esc(s.username||'')+'</span>'+
+        (dur?'<span>⏱ '+dur+'</span>':'')+
+        '<span onclick="fsTagFromSearch(\''+esc(s.username)+'\')" style="cursor:pointer;color:var(--gold)">🔍 more</span>'+
+      '</div>'+
+      '<div class="fs-card-tags">'+tags.map(t=>'<span class="fs-card-tag" onclick="fsTagFromSearch(\''+esc(t)+'\')" style="cursor:pointer">'+esc(t)+'</span>').join('')+'</div>'+
+      (preview?'<audio controls preload="none"><source src="'+preview+'" type="audio/mpeg"></audio>':'')+
+    '</div>';
+    grid.appendChild(card);
+  });
+}
+
+function renderFSPages(data){
+  const pages=document.getElementById('fs-pages');
+  pages.innerHTML='';
+  const current=fsPage;
+  if(data.previous){
+    const btn=document.createElement('span');
+    btn.className='fs-page';
+    btn.textContent='‹';
+    btn.onclick=()=>fsSearch(current-1);
+    pages.appendChild(btn);
+  }
+  for(let p=Math.max(1,current-2);p<=current+2;p++){
+    const btn=document.createElement('span');
+    btn.className='fs-page'+(p===current?' active':'');
+    btn.textContent=p;
+    btn.onclick=()=>fsSearch(p);
+    pages.appendChild(btn);
+    if(p===current+2&&data.next)p++;
+  }
+  if(data.next){
+    const btn=document.createElement('span');
+    btn.className='fs-page';
+    btn.textContent='›';
+    btn.onclick=()=>fsSearch(current+1);
+    pages.appendChild(btn);
+  }
+}
+
+function fsTagFromSearch(q){
+  document.getElementById('fs-query').value=q;
+  fsSearch(1);
+}
+
+async function fsDetail(id){
+  const detail=document.getElementById('fs-detail');
+  if(detail.classList.contains('show')&&detail.dataset.id==id){
+    detail.classList.remove('show');
+    return;
+  }
+  detail.innerHTML='<div class="fs-loading"><span class="spinner"></span> Loading…</div>';
+  detail.classList.add('show');
+  detail.dataset.id=id;
+  try{
+    const r=await fetch(FS_API+'/sounds/'+id+'/?fields=id,name,username,previews,images,duration,tags,description,license,download,type,filesize,channels,samplerate,bitdepth,avg_rating,num_ratings,num_downloads,created,url',{headers:{'Authorization':'Token '+FS_KEY}});
+    const s=await r.json();
+    const preview=s.previews?.['preview-hq-mp3']||s.previews?.['preview-lq-mp3']||'';
+    const img=s.images?.['waveform_l']||'';
+    const dur=s.duration?s.duration.toFixed(1)+'s':'';
+    const fs=s.filesize?(s.filesize/1024/1024).toFixed(1)+'MB':'';
+    detail.innerHTML='<div class="fs-detail-header">'+
+      '<div><strong style="font-size:14px;color:var(--coffee)">'+esc(s.name)+'</strong>'+
+      '<div class="fs-card-meta">👤 '+esc(s.username)+' · '+dur+' · '+fs+' · '+s.type+
+      (s.avg_rating?' · ⭐ '+s.avg_rating.toFixed(1)+' ('+s.num_ratings+')':'')+
+      ' · 📥 '+s.num_downloads+'</div></div>'+
+      '<span onclick="fsDetail('+id+')" style="cursor:pointer;font-size:18px;color:var(--sub)">✕</span></div>'+
+      (img?'<img src="'+img+'" style="width:100%;height:40px;object-fit:cover;border-radius:6px">':'')+
+      (preview?'<audio controls preload="none"><source src="'+preview+'" type="audio/mpeg"></audio>':'')+
+      '<div class="fs-detail-tags">'+(s.tags||[]).map(t=>'<span class="fs-card-tag" onclick="fsTagFromSearch(\''+esc(t)+'\')" style="cursor:pointer">'+esc(t)+'</span>').join('')+'</div>'+
+      (s.description?'<div class="fs-detail-desc">'+esc(s.description)+'</div>':'')+
+      '<div style="font-size:10px;color:var(--sub);margin-top:6px">'+
+      (s.samplerate?s.samplerate+'Hz · ':'')+(s.channels?['Mono','Stereo'][s.channels-1]||s.channels+'ch':'')+(s.bitdepth?' · '+s.bitdepth+'bit':'')+
+      ' · <a href="'+esc(s.url)+'" target="_blank" style="color:var(--gold)">KOPI ↗</a>'+
+      ' · <a href="'+esc(s.license)+'" target="_blank" style="color:var(--sub)">License</a>'+
+      '</div>'+
+      '<div class="fs-similar"><h4>🔍 Similar Sounds</h4><div id="fs-sim-'+id+'"><span class="spinner"></span></div></div>';
+    // Load similar sounds
+    loadSimilar(id);
+  }catch(e){
+    detail.innerHTML='<div style="color:var(--sub);padding:10px">⚠️ Failed to load details</div>';
+  }
+}
+
+async function loadSimilar(id){
+  try{
+    const r=await fetch(FS_API+'/sounds/'+id+'/similar/?fields=id,name,username,previews,duration,tags,images&page_size=4',{headers:{'Authorization':'Token '+FS_KEY}});
+    const d=await r.json();
+    const container=document.getElementById('fs-sim-'+id);
+    if(!container)return;
+    if(!d.results||!d.results.length){
+      container.innerHTML='<div style="font-size:11px;color:var(--sub)">No similar sounds</div>';
+      return;
+    }
+    container.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">';
+    d.results.forEach(s=>{
+      const preview=s.previews?.['preview-lq-mp3']||'';
+      container.innerHTML+='<div style="flex:1;min-width:120px;background:var(--hover);border-radius:8px;padding:6px;font-size:11px">'+
+        '<div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+        '<span onclick="fsDetail('+s.id+')" style="cursor:pointer;color:var(--coffee)">'+esc(s.name).slice(0,30)+'</span></div>'+
+        '<div style="color:var(--sub)">👤 '+esc(s.username)+' · '+(s.duration?s.duration.toFixed(1)+'s':'')+'</div>'+
+        (preview?'<audio controls preload="none" style="width:100%;height:28px"><source src="'+preview+'" type="audio/mpeg"></audio>':'')+
+      '</div>';
+    });
+    container.innerHTML+='</div>';
+  }catch(e){}
+}
+
+// Auto-search on page load
+setTimeout(()=>fsSearch(1),1500);
+
+// --- Demo: KOPI AI Agent Enterprise Workflow ---
+function runDemo(){
+  const task=document.getElementById('demo-task').value.trim()||'帮我整理客户名单并生成报价单';
+  const btn=document.getElementById('demo-btn');
+  const result=document.getElementById('demo-result');
+  const pipeline=document.getElementById('pipeline');
+  
+  // Reset
+  result.classList.remove('show');result.style.display='none';
+  pipeline.className='pipeline';
+  [1,2,3,4].forEach(i=>{
+    document.getElementById('s'+i).classList.remove('show');
+    document.getElementById('d'+i).className='dot pending';
+    document.getElementById('s'+i+'-detail').classList.remove('open');
+  });
+  ['brain1','brain3'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  [1,2,3,4].forEach(i=>{
+    const li=document.getElementById('sub'+i);
+    if(li)li.classList.remove('show');
+  });
+  
+  btn.disabled=true;btn.textContent='⏳';
+  
+  // Phase 1: Understand (0.5s)
+  setTimeout(()=>{
+    const s1=document.getElementById('s1');
+    s1.classList.add('show');
+    document.getElementById('d1').className='dot active';
+    document.getElementById('s1-desc').textContent='正在分析：「'+task+'」...';
+    setTimeout(()=>{
+      document.getElementById('s1-detail').classList.add('open');
+      document.getElementById('brain1').classList.add('show');
+      pipeline.className='pipeline progress-25';
+      document.getElementById('d1').className='dot done';
+      document.getElementById('s1-desc').textContent='✓ 已理解需求：提取关键参数 '+(task.length)+' 字';
+    },1500);
+  },500);
+  
+  // Phase 2: Plan (2.5s)
+  setTimeout(()=>{
+    const s2=document.getElementById('s2');
+    s2.classList.add('show');
+    document.getElementById('d2').className='dot active';
+    document.getElementById('s2-desc').textContent='正在拆解任务...';
+    setTimeout(()=>{
+      document.getElementById('s2-detail').classList.add('open');
+      // Reveal sub-tasks one by one
+      [1,2,3,4].forEach((i,idx)=>{
+        setTimeout(()=>{
+          const li=document.getElementById('sub'+i);
+          if(li)li.classList.add('show');
+        },idx*400);
+      });
+      setTimeout(()=>{
+        pipeline.className='pipeline progress-50';
+        document.getElementById('d2').className='dot done';
+        document.getElementById('s2-desc').textContent='✓ 已拆解为 4 个子任务';
+      },1700);
+    },1200);
+  },2500);
+  
+  // Phase 3: Execute (5s)
+  setTimeout(()=>{
+    const s3=document.getElementById('s3');
+    s3.classList.add('show');
+    document.getElementById('d3').className='dot active';
+    document.getElementById('s3-desc').textContent='正在执行：调取客户数据、生成报价模板...';
+    setTimeout(()=>{
+      document.getElementById('s3-detail').classList.add('open');
+      document.getElementById('brain3').classList.add('show');
+      // Animate tags appearing
+      document.querySelectorAll('#s3-detail .tag').forEach((t,i)=>{
+        setTimeout(()=>{t.style.opacity='1';t.style.transform='translateY(0)'},i*150);
+      });
+      setTimeout(()=>{
+        pipeline.className='pipeline progress-75';
+        document.getElementById('d3').className='dot done';
+        document.getElementById('s3-desc').textContent='✓ 已完成 5 项工具调用';
+      },1800);
+    },1200);
+  },5000);
+  
+  // Phase 4: Deliver (7.5s)
+  setTimeout(()=>{
+    const s4=document.getElementById('s4');
+    s4.classList.add('show');
+    document.getElementById('d4').className='dot active';
+    document.getElementById('s4-desc').textContent='正在生成最终交付物...';
+    setTimeout(()=>{
+      document.getElementById('s4-detail').classList.add('open');
+      setTimeout(()=>{
+        pipeline.className='pipeline progress-100';
+        document.getElementById('d4').className='dot done';
+        document.getElementById('s4-desc').textContent='✓ 已完成，准备呈报';
+        
+        // Show results dashboard
+        setTimeout(()=>{
+          result.style.display='block';
+          result.classList.add('show');
+          document.getElementById('result-task').textContent='任务：'+task;
+          
+          // Count-up animation
+          const counts=[{el:'stat-time',val:3.2},{el:'stat-tools',val:5},{el:'stat-steps',val:12}];
+          counts.forEach((c,i)=>{
+            const el=document.getElementById(c.el);
+            let n=0;
+            const dur=600,step=30;
+            const inc=c.val/(dur/step);
+            const timer=setInterval(()=>{
+              n+=inc;
+              if(n>=c.val){n=c.val;clearInterval(timer)}
+              el.textContent=Number.isInteger(c.val)?Math.round(n):n.toFixed(1)+(c.val===3.2?'s':'');
+            },step);
+          });
+          
+          document.getElementById('result-summary').innerHTML=
+            '📋 <span class="hl">需求分析：</span>'+task.slice(0,50)+(task.length>50?'...':'')+'<br>'+
+            '🔍 <span class="hl">执行过程：</span>理解需求 → 拆解任务 → 调用工具 → 生成报告<br>'+
+            '💡 完整版将对接实际 API 与工具链，数秒内完成。';
+          
+          btn.disabled=false;btn.textContent='🚀 启动 AI 员工';
+          result.scrollIntoView({behavior:'smooth',block:'nearest'});
+        },400);
+      },1200);
+    },1000);
+  },7500);
+}
+
+</script>
+</body>
+</html>
